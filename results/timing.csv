@@ -1,0 +1,4 @@
+item,seconds_per_email
+baseline,0.0003
+llm_0.5B,2.198682336807251
+llm_1.5B,4.936574326753616

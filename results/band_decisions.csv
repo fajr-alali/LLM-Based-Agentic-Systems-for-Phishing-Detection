@@ -1,0 +1,5 @@
+model,band,n,baseline_correct,llm_uncalibrated_correct,llm_calibrated_correct
+0.5B,0.1-0.9,175,170,89,91
+0.5B,0.2-0.8,74,69,29,34
+1.5B,0.1-0.9,175,170,84,118
+1.5B,0.2-0.8,74,69,45,46
