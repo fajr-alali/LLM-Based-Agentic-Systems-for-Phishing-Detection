@@ -35,28 +35,45 @@ Without calibration the two LLMs reach F1 0.020 and 0.668; calibration lowers th
 from 0.46 to 0.04 (0.5B) and from 0.48 to 0.07 (1.5B). Times are CPU times on a shared two-core machine.
 Full tables: `results/metrics.csv`, `results/mcnemar_holm.csv`, `results/calibration.csv`, `results/band_decisions.csv`.
 
-## Reproducing
+## Reproducing step by step
 
 ```bash
 pip install -r requirements.txt
+```
 
-# Re-compute all tables from the saved per-email scores (a few seconds)
-python phishing_llm_routing.py evaluate --out results
+| Step | Command | Output | Time on a 2-core CPU |
+| --- | --- | --- | --- |
+| 1. Build dataset and split | `python steps/step1_build_dataset.py --phish Nazario.csv --ham Enron.csv` | `data/dataset.pkl`, `splits/split_indices.csv` | < 1 min |
+| 2. Baseline | `python steps/step2_baseline.py` | `results/baseline_test.csv`, `results/timing.csv` | < 1 min |
+| 3. LLM scores | `python steps/step3_llm_scores.py` | `results/llm_<model>_val.csv`, `results/llm_<model>_test.csv` | about 50 min |
+| 4. Calibration, routing, statistics | `python steps/step4_evaluate.py` | `results/metrics.csv`, `mcnemar_holm.csv`, `calibration.csv`, `band_decisions.csv` | < 1 min |
+| 5. Figure | `python steps/step5_figure.py` | `figures/f1_vs_time.png` | seconds |
+| 6. Optional check of answer-token case | `python steps/step6_answer_case_check.py` | `results/answer_case_check.csv` | about 2 min |
 
-# Full run from the raw corpora (about 1 hour on a CPU)
+The saved outputs of steps 1–3 are included (`splits/` and `results/`), so steps 4 and 5 can be run
+directly to reproduce every table and the figure without the corpora or the LLMs.
+`phishing_llm_routing.py` holds the shared functions and can also run everything in one command:
+
+```bash
 python phishing_llm_routing.py run --phish Nazario.csv --ham Enron.csv --out results_rerun
+python phishing_llm_routing.py evaluate --out results
 ```
 
 `Nazario.csv` and `Enron.csv` are the Kaggle releases of the Nazario phishing corpus and the Enron email corpus
 (columns `sender`, `subject`, `body`; in `Enron.csv` only rows with `label` 0 are used). The email texts are not
-included in this repository.
+included in this repository; `splits/split_indices.csv` gives the row index, label and split of every email in the
+built dataset.
 
 ## Files
 
 | Path | Content |
 | --- | --- |
 | `phishing_llm_routing.py` | Data preparation, split, baseline, LLM scoring, calibration, routing and statistics |
-| `results/baseline_test.csv` | Baseline phishing probability for each test email (row index and label only, no text) |
+| `steps/` | The six step scripts above |
+| `splits/split_indices.csv` | Train, validation and test membership of each email (index and label only) |
+| `results/baseline_test.csv` | Baseline phishing probability for each test email |
 | `results/llm_*_test.csv`, `results/llm_*_val.csv` | Raw LLM score and prompt length for each test and validation email |
 | `results/timing.csv` | Seconds per email for the baseline and each LLM |
-| `results/*.csv` (others) | Metrics, paired tests, calibration and in-band decisions |
+| `results/metrics.csv`, `mcnemar_holm.csv`, `calibration.csv`, `band_decisions.csv` | Results of step 4 |
+| `results/answer_case_check.csv` | Results of step 6 |
+| `figures/f1_vs_time.png` | F1 against CPU time per email for every configuration |
